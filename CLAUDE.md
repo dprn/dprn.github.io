@@ -52,3 +52,22 @@ be mirrored there, in both CVs:
 `img/profile.jpg` (shown in a circle on `index.html` and `teaching.html`) is a
 600 × 600 copy of the CV photo `../CV/dario.jpg`. The crop is documented in
 `../CV/CLAUDE.md`. Change both together.
+
+## Scheduled changes
+
+A change that must go live on a given day is prepared on a branch named
+`scheduled/YYYY-MM-DD` and pushed, without merging it. The workflow
+`.github/workflows/publish-scheduled.yml` runs at 04:00, 05:00 and 06:00 UTC.
+It merges into `master` every such branch whose date has arrived in Paris time,
+deletes the branch and triggers a Pages rebuild, so the change is online in the
+early morning. It can also be run by hand from the Actions tab
+(`gh workflow run publish-scheduled.yml`).
+
+The merge happens on GitHub only, so after the date run `git pull` and
+`git push` once, to bring the merge to the local clone, GitLab and the NAS, and
+`git branch -d` the local branch. If `master` and the branch edit the same lines
+in the meantime, the merge conflicts and the run fails with a mail from GitHub.
+Rebase the branch on `master` before the date to avoid this.
+
+Files the change links to, such as a PDF in `docs/`, can go on `master`
+straight away if they may be reachable early: only the link waits.

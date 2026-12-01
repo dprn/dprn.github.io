@@ -1,0 +1,60 @@
+# Publishes changes prepared in advance on branches named scheduled/YYYY-MM-DD.
+# Each run merges into master every such branch whose date (Paris time) has
+# arrived, pushes master, deletes the merged branches and asks GitHub Pages to
+# rebuild. It runs at 04:00, 05:00 and 06:00 UTC, i.e. early morning in Paris,
+# three times because GitHub often starts scheduled runs late or skips one.
+# It can also be started by hand from the Actions tab.
+name: Publish scheduled changes
+
+on:
+  schedule:
+    - cron: "0 4,5,6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: master
+          fetch-depth: 0
+
+      - name: Merge the branches that are due
+        id: merge
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          today=$(TZ=Europe/Paris date +%F)
+          echo "Today in Paris: $today"
+          due=()
+          for ref in $(git for-each-ref --format='%(refname:short)' refs/remotes/origin/scheduled/); do
+            date=${ref#origin/scheduled/}
+            if [[ ! $date =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+              echo "Skipping $ref: not a date"
+              continue
+            fi
+            if [[ $date > $today ]]; then
+              echo "Not yet: $ref"
+              continue
+            fi
+            git merge --no-ff -m "Publish the changes scheduled for $date" "$ref"
+            due+=("scheduled/$date")
+          done
+          if [ ${#due[@]} -eq 0 ]; then
+            echo "Nothing to publish."
+            exit 0
+          fi
+          git push origin HEAD:master
+          git push origin --delete "${due[@]}"
+          echo "published=true" >> "$GITHUB_OUTPUT"
+
+      - name: Rebuild GitHub Pages
+        if: steps.merge.outputs.published == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds"
