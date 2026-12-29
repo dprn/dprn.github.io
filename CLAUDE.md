@@ -24,6 +24,13 @@ Authors are in paper order, full names, with an Oxford comma before "and". When
 a preprint is accepted, move it to the journals list and prefix the venue with
 "To appear on".
 
+A preprint that will never be published on its own, because a later work
+contains it, leaves the Preprints list. It becomes a last `<p>` of the entry
+that contains it, "Includes the results of the preprint" followed by the linked
+title. The 2016 Fourier-Bessel preprint with Gauthier sits this way under the
+monograph since 2026-12-29. Do not put it back in Preprints. The CV side is
+described in `../CV/CLAUDE.md`.
+
 ## The CV PDF
 
 `docs/cv_dario_prandi.pdf` is a copy of the English CV built in the sibling
